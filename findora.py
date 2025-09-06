@@ -3,16 +3,16 @@ import time
 from bs4 import BeautifulSoup
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.common.by import By
 from webdriver_manager.chrome import ChromeDriverManager
+
+INPUT_CSV = "./professors_eunju.csv"              #입력 파일
+OUTPUT_CSV = "final_scholar_results_eunju.csv"  # 출력 파일
 
 def parse_scholar_profile(profile_url):
     if not profile_url:
         return {}
-
-    # 셀레니움 크롬 옵션 설정
     options = webdriver.ChromeOptions()
-    options.add_argument('--headless')  # 브라우저 창 안 띄움
+    options.add_argument('--headless')  # 창 띄우지 않음
     options.add_argument('--no-sandbox')
     options.add_argument('--disable-dev-shm-usage')
     options.add_argument('--lang=en')
@@ -23,11 +23,11 @@ def parse_scholar_profile(profile_url):
 
     soup = BeautifulSoup(driver.page_source, "html.parser")
 
-    # 이미지 URL
+    # 이미지
     img_tag = soup.select_one("#gsc_prf_pup-img")
     image_url = img_tag["src"] if img_tag and img_tag.has_attr("src") else None
 
-    # 연구 키워드
+    # 키워드
     keywords = [tag.text for tag in soup.select("#gsc_prf_int a")]
 
     # 소속
@@ -52,15 +52,15 @@ def parse_scholar_profile(profile_url):
         "top_papers": "; ".join(papers)
     }
 
-# 🔽 CSV 파일 읽기
-df = pd.read_csv("./top_400_with_scholarurl.csv")  
+# 1) CSV 읽기
+df = pd.read_csv(INPUT_CSV)
 
-# 🔄 scholar profile_url 기반 크롤링
+# 2) 크롤링
 results = []
 for i, row in df.iterrows():
     print(f"{i+1}/{len(df)}: {row['name']}...", end=" ")
     url = row.get("profile_url", "")
-    if pd.isna(url) or url.strip() == "":
+    if pd.isna(url) or str(url).strip() == "":
         print("❌ No profile_url")
         continue
     info = parse_scholar_profile(url)
@@ -69,7 +69,7 @@ for i, row in df.iterrows():
     print("✅ Done")
     time.sleep(1.5)
 
-# 💾 CSV로 저장
+# 3) 저장
 output_df = pd.DataFrame(results)
-output_df.to_csv("final_scholar_results.csv", index=False)
-print("✅ final_scholar_results.csv 저장 완료!")
+output_df.to_csv(OUTPUT_CSV, index=False)
+print(f"✅ 저장 완료 → {OUTPUT_CSV}")
